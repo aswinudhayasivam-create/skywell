@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skywell - rooftop rain calculator for Chennai</title>
+<meta name="description" content="Work out how much rain your Chennai roof can actually catch, month by month: litres harvested, days of household supply, tank spills and what it saves against tanker water.">
+<meta name="theme-color" content="#0b6d8f">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#results">Skip to results</a>
+
+<header class="site-head">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 48 48" role="img" aria-label="Skywell mark">
+      <path d="M4 22 L24 7 L44 22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M24 20c-5 6.5-8 10.5-8 14.2A8 8 0 0 0 32 34.2C32 30.5 29 26.5 24 20z" fill="currentColor"/>
+    </svg>
+    <span class="brand-name">Skywell</span>
+  </div>
+  <p class="brand-sub">Rooftop rain calculator for Chennai</p>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>How much rain your roof can actually bank</h1>
+    <p class="lede">
+      Chennai gets 1,408 mm of rain a year and still buys water in December.
+      Skywell runs your roof against the published monthly rainfall, month by
+      month, and shows what you would catch, what your tank would spill, and
+      what you would still have to buy.
+    </p>
+  </section>
+
+  <div class="layout">
+    <section class="panel" aria-labelledby="inputs-h">
+      <h2 id="inputs-h">Your roof and tank</h2>
+      <form id="form" novalidate>
+        <div class="field">
+          <label for="area">Roof area <span class="unit">m²</span></label>
+          <input id="area" name="area" type="number" inputmode="decimal" min="0" max="100000" step="1" value="100" autocomplete="off">
+          <p class="hint">The flat footprint of the roof, not the sloped area. A 30 x 33 ft house is about 92 m².</p>
+        </div>
+
+        <div class="field">
+          <label for="material">Roof material</label>
+          <select id="material" name="material">
+            <option value="tiles">Clay or ceramic tiles</option>
+            <option value="metal">Corrugated metal (GI) sheet</option>
+            <option value="asbestos">Asbestos or fibre-cement sheet</option>
+            <option value="concrete">RCC / concrete slab</option>
+          </select>
+          <p class="hint" id="material-hint">Runoff coefficient 0.85, from the published range 0.8 - 0.9.</p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="people">People in the house</label>
+            <input id="people" name="people" type="number" inputmode="numeric" min="0" max="5000" step="1" value="4" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="tank">Tank capacity <span class="unit">litres</span></label>
+            <input id="tank" name="tank" type="number" inputmode="numeric" min="0" max="10000000" step="100" value="5000" autocomplete="off">
+          </div>
+        </div>
+        <p class="hint">One cubic metre is 1,000 litres. A rooftop tank plus a ground sump is often 5,000 to 10,000 litres.</p>
+
+        <details class="advanced">
+          <summary>Assumptions you can change</summary>
+          <div class="field">
+            <label for="lpcd">Water used per person <span class="unit">litres/day</span></label>
+            <input id="lpcd" name="lpcd" type="number" inputmode="decimal" min="1" max="1000" step="1" value="135" autocomplete="off">
+            <p class="hint">The planning norm is 135 litres per person per day. Most households use less.</p>
+          </div>
+          <div class="field">
+            <label for="efficiency">Share of rain the system keeps <span class="unit">%</span></label>
+            <input id="efficiency" name="efficiency" type="number" inputmode="decimal" min="5" max="100" step="1" value="80" autocomplete="off">
+            <p class="hint">Allows for evaporation, splashing and the first flush of dirty rain. The CPWD manual uses 80%.</p>
+          </div>
+          <div class="field">
+            <label for="tanker">Tanker water price <span class="unit">₹ per 1,000 litres</span></label>
+            <input id="tanker" name="tanker" type="number" inputmode="decimal" min="0" max="100000" step="0.01" value="96.33" autocomplete="off">
+            <p class="hint">The board's domestic rate is ₹578 for a 6,000 litre lorry, which works out to ₹96.33 per 1,000 litres. Private lorries charge more.</p>
+          </div>
+          <div class="field">
+            <label for="start">Tank level on 1 January <span class="unit">litres</span></label>
+            <input id="start" name="start" type="number" inputmode="numeric" min="0" step="100" value="0" autocomplete="off">
+          </div>
+        </details>
+
+        <div class="actions">
+          <button type="button" id="reset" class="ghost">Reset</button>
+          <span class="saved" id="saved" aria-live="polite"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="results" id="results" aria-labelledby="results-h">
+      <h2 id="results-h" class="sr-only">What you would catch</h2>
+
+      <div class="stats" id="stats" aria-live="polite"></div>
+
+      <p class="glance" id="glance" aria-live="polite"></p>
+
+      <figure class="chart">
+        <figcaption>
+          <span class="fig-title">Month by month</span>
+          <span class="fig-sub">Litres. Grey is what the household needs; blue is what the roof covers; red is the gap.</span>
+        </figcaption>
+        <div class="chart-frame">
+          <svg id="chart" viewBox="0 0 760 300" role="img" aria-labelledby="chart-title chart-desc" preserveAspectRatio="xMidYMid meet">
+            <title id="chart-title">Monthly household water need against rainwater harvested</title>
+            <desc id="chart-desc">Bar chart of twelve months comparing water needed with water caught from the roof.</desc>
+            <g id="chart-body"></g>
+          </svg>
+        </div>
+        <ul class="legend">
+          <li><span class="sw sw-need"></span>Household need</li>
+          <li><span class="sw sw-used"></span>Met by rain</li>
+          <li><span class="sw sw-spill"></span>Spilled</li>
+          <li><span class="sw sw-short"></span>Still to buy</li>
+        </ul>
+      </figure>
+
+      <div class="table-wrap">
+        <table id="monthly">
+          <caption class="sr-only">Monthly rainfall, harvest, demand and tank levels</caption>
+          <thead>
+            <tr>
+              <th scope="col">Month</th>
+              <th scope="col">Rain<br><span class="th-unit">mm</span></th>
+              <th scope="col">Caught<br><span class="th-unit">litres</span></th>
+              <th scope="col">Needed<br><span class="th-unit">litres</span></th>
+              <th scope="col">Used<br><span class="th-unit">litres</span></th>
+              <th scope="col">Spilled<br><span class="th-unit">litres</span></th>
+              <th scope="col">Short<br><span class="th-unit">litres</span></th>
+              <th scope="col">Tank end<br><span class="th-unit">litres</span></th>
+              <th scope="col">Days met</th>
+            </tr>
+          </thead>
+          <tbody id="monthly-body"></tbody>
+          <tfoot id="monthly-foot"></tfoot>
+        </table>
+      </div>
+
+      <p class="balance" id="balance"></p>
+    </section>
+  </div>
+
+  <section class="how" aria-labelledby="how-h">
+    <h2 id="how-h">How this is calculated</h2>
+    <p>
+      Everything on this page comes from four published figures. Nothing is
+      modelled, estimated or invented here; the arithmetic is shown so you can
+      check it.
+    </p>
+
+    <ol class="steps">
+      <li>
+        <strong>What the roof catches</strong>
+        <code>litres = roof area (m²) × rainfall (mm) × runoff coefficient × system efficiency</code>
+        One square metre catching one millimetre holds exactly one litre, which is why the units work out. The runoff coefficient depends on the roof material, and the efficiency knocks off the rain lost to the first flush, splashing and evaporation.
+      </li>
+      <li>
+        <strong>What the house needs</strong>
+        <code>litres = people × litres per person per day × days in the month</code>
+      </li>
+      <li>
+        <strong>Month by month</strong>
+        The tank carries over: what is left in December is what January starts with. Each month, water in the tank plus new rain is used against that month's need. Anything above the tank capacity once the need is met spills. Anything the rain does not cover is bought.
+      </li>
+      <li>
+        <strong>What it saves</strong>
+        <code>₹ saved = litres used × tanker price per litre</code>
+        The default price is the Chennai water board's domestic tanker rate. Private lorries charge more, so the real saving is usually larger.
+      </li>
+    </ol>
+
+    <h3>The figures used</h3>
+    <dl class="sources" id="sources"></dl>
+
+    <h3>What this does not claim</h3>
+    <ul class="limits">
+      <li><strong>Normals, not a forecast.</strong> The rainfall is the 1991-2020 monthly average. A real year is lumpier: one cyclone can drop a third of the annual rain in two days, and a dry year can deliver half.</li>
+      <li><strong>Monthly steps, not storms.</strong> The model balances water month by month, so it cannot see that a single November downpour would overflow a small tank in an hour. Treat the spill figure as a floor, not a ceiling.</li>
+      <li><strong>Rooftop supply only.</strong> This is water for flushing, washing and gardening, not for drinking without treatment. It also ignores borewell recharge, which is where a lot of Chennai's rooftop rain actually goes.</li>
+      <li><strong>One tank.</strong> If you have a sump plus an overhead tank, add their capacities together, or the spill will be overstated.</li>
+      <li><strong>Tanker price moves.</strong> The rate used is the board's published domestic tariff at the time of writing. Check the current rate before you quote a saving.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <p>Skywell. Rainfall normals 1991-2020, Chennai. Built in Chennai, for Chennai roofs.</p>
+</footer>
+
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
